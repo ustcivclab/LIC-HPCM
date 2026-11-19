@@ -3,6 +3,11 @@ from torch import nn
 
 from ..entropy_models import GGMConditional, GGMEntropyBottleneck
 from ..layers.layers import (
+    ChunkDownsample_31,
+    ChunkDownsample_32,
+    ChunkResample33,
+    ChunkUpsample12,
+    ChunkUpsample23,
     Downsample32,
     Downsample_31,
     Downsample_32,
@@ -22,9 +27,6 @@ _LEGACY_PARAMS = {
     "scales_hyper": "entropy_bottleneck.scales",
 }
 _LEGACY_PREFIX = "entropy_estimation."
-_LEGACY_DOWNSAMPLE_KEYS = {
-    "downsample21.micro_mask": "downsample_31.1.micro_mask",
-}
 _LEGACY_BUFFERS = (
     "scale_table",
     "quantized_cdf_z",
@@ -49,6 +51,11 @@ class BB(nn.Module):
         self.upsample23 = Upsample23()
         self.downsample_32 = Downsample_32()
         self.resample33 = Resample33()
+        self.chunk_downsample_31 = ChunkDownsample_31()
+        self.chunk_downsample_32 = ChunkDownsample_32()
+        self.chunk_upsample12 = ChunkUpsample12()
+        self.chunk_upsample23 = ChunkUpsample23()
+        self.chunk_resample33 = ChunkResample33()
         self.masksample3 = MaskSample3()
         self.masksample2 = MaskSample2()
         self.masksample1 = MaskSample1()
@@ -64,13 +71,6 @@ class BB(nn.Module):
             suffix = key.removeprefix(_LEGACY_PREFIX)
             for module in ("entropy_bottleneck", "entropy_conditional"):
                 state_dict[f"{module}.{suffix}"] = value
-        for old, new in _LEGACY_DOWNSAMPLE_KEYS.items():
-            if old in state_dict and new not in state_dict:
-                state_dict[new] = state_dict.pop(old)
-        if "downsample32.s2_mask" in state_dict:
-            state_dict.setdefault(
-                "downsample_31.0.s2_mask", state_dict["downsample32.s2_mask"]
-            )
 
         return super().load_state_dict(state_dict, strict)
 

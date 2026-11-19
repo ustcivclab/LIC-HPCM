@@ -289,10 +289,8 @@ class HPCM(basemodel):
         y_s2 = self.downsample32(y)
 
         # same as getting s1 and s2
-        scales_all, means_all = common_params.chunk(2,1)
-        scales = self.downsample_31(scales_all)
-        means = self.downsample_31(means_all)
-        common_params_s1 = torch.cat((scales, means), dim=1)
+        common_params_s1 = self.chunk_downsample_31(common_params)
+        scales, means = common_params_s1.chunk(2, 1)
         context = common_params_s1
 
         y_coded_list_s1 = []
@@ -327,16 +325,11 @@ class HPCM(basemodel):
         if not write:
             y_res = self.upsample12(y_res)
 
-        context_next_scales, context_next_means = context.chunk(2, 1)
-        context_next_scales = self.upsample12(context_next_scales)
-        context_next_means = self.upsample12(context_next_means)
-        context = torch.cat((context_next_scales, context_next_means), dim=1)
+        context = self.chunk_upsample12(context)
 
         ############### 4-step resolution-2 (s2) (2× downsample) coding
 
-        scales_s2 = self.downsample_32(scales_all)
-        means_s2 = self.downsample_32(means_all)
-        common_params_s2 = torch.cat((scales_s2, means_s2), dim=1)
+        common_params_s2 = self.chunk_downsample_32(common_params)
         context += common_params_s2
         context = context_net[0](context)
         
@@ -367,16 +360,11 @@ class HPCM(basemodel):
         if not write:
             y_res = self.upsample23(y_res)
 
-        context_next_scales, context_next_means = context.chunk(2, 1)
-        context_next_scales = self.upsample23(context_next_scales)
-        context_next_means = self.upsample23(context_next_means)
-        context = torch.cat((context_next_scales, context_next_means), dim=1)
+        context = self.chunk_upsample23(context)
 
         ############### 8-step resolution-3 (s3) coding
 
-        scales_s3 = self.resample33(scales_all)
-        means_s3 = self.resample33(means_all)
-        common_params_s3 = torch.cat((scales_s3, means_s3), dim=1)
+        common_params_s3 = self.chunk_resample33(common_params)
         context += common_params_s3
         context = context_net[1](context)
 
@@ -429,10 +417,8 @@ class HPCM(basemodel):
         ############### 2-step scale-1 (s1) (4× downsample) decoding
 
         # get scales_s1 and means_s1
-        scales_all, means_all = common_params.chunk(2,1)
-        scales_s1 = self.downsample_31(scales_all)
-        means_s1 = self.downsample_31(means_all)
-        common_params_s1 = torch.cat((scales_s1, means_s1), dim=1)
+        common_params_s1 = self.chunk_downsample_31(common_params)
+        scales_s1, means_s1 = common_params_s1.chunk(2, 1)
         context_next = common_params_s1
 
         for i in range(2):
@@ -460,16 +446,11 @@ class HPCM(basemodel):
         # up-scaling to s2
         y_hat_so_far = self.upsample12(y_hat_so_far)
 
-        context_next_scales, context_next_means = context_next.chunk(2, 1)
-        context_next_scales = self.upsample12(context_next_scales)
-        context_next_means = self.upsample12(context_next_means)
-        context_next = torch.cat((context_next_scales, context_next_means), dim=1)
+        context_next = self.chunk_upsample12(context_next)
 
         ############### 4-step scale-2 (s2) (2× downsample) decoding
 
-        scales_s2 = self.downsample_32(scales_all)
-        means_s2 = self.downsample_32(means_all)
-        common_params_s2 = torch.cat((scales_s2, means_s2), dim=1)
+        common_params_s2 = self.chunk_downsample_32(common_params)
         context_next = context_next + common_params_s2
         context_next = context_net[0](context_next)
 
@@ -489,15 +470,10 @@ class HPCM(basemodel):
         # up-scaling to s3
         y_hat_so_far = self.upsample23(y_hat_so_far)
 
-        context_next_scales, context_next_means = context_next.chunk(2, 1)
-        context_next_scales = self.upsample23(context_next_scales)
-        context_next_means = self.upsample23(context_next_means)
-        context_next = torch.cat((context_next_scales, context_next_means), dim=1)
+        context_next = self.chunk_upsample23(context_next)
 
         ############### 6-step scale-3 (s3) coding
-        scales_s3 = self.resample33(scales_all)
-        means_s3 = self.resample33(means_all)
-        common_params_s3 = torch.cat((scales_s3, means_s3), dim=1)
+        common_params_s3 = self.chunk_resample33(common_params)
         context_next = context_next + common_params_s3
         context_next = context_net[1](context_next)
 

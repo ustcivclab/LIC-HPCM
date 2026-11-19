@@ -267,3 +267,48 @@ class Downsample_32(MaskSample2Base, DownsampleBase):
             scales_all, mask_list_s1, mask_list_s2, mask_list_rec_s2
         )
         return scales_s2
+
+
+class ChunkUpsample12(Upsample12):
+    def forward(self, y_hat: torch.Tensor) -> torch.Tensor:
+        scales, means = y_hat.chunk(2, 1)
+        scales = super().forward(scales)
+        means = super().forward(means)
+        context = torch.cat((scales, means), dim=1)
+        return context
+
+
+class ChunkUpsample23(Upsample23):
+    def forward(self, y_hat: torch.Tensor) -> torch.Tensor:
+        scales, means = y_hat.chunk(2, 1)
+        scales = super().forward(scales)
+        means = super().forward(means)
+        context = torch.cat((scales, means), dim=1)
+        return context
+
+
+class ChunkDownsample_31(Downsample_31):
+    def forward(self, y: torch.Tensor) -> torch.Tensor:
+        scales, means = y.chunk(2, 1)
+        scales = super().forward(scales)
+        means = super().forward(means)
+        context = torch.cat((scales, means), dim=1)
+        return context
+
+
+class ChunkDownsample_32(Downsample_32):
+    def forward(self, scales_all: torch.Tensor) -> torch.Tensor:
+        scales, means = scales_all.chunk(2, 1)
+        scales = super().forward(scales)
+        means = super().forward(means)
+        context = torch.cat((scales, means), dim=1)
+        return context
+
+
+class ChunkResample33(Resample33):
+    def forward(self, scales_all: torch.Tensor) -> torch.Tensor:
+        scales, means = scales_all.chunk(2, 1)
+        scales = super().forward(scales)
+        means = super().forward(means)
+        context = torch.cat((scales, means), dim=1)
+        return context
