@@ -214,10 +214,7 @@ class HPCM(basemodel):
 
         self.context_net = nn.ModuleList(conv1x1(2*M,2*M) for _ in range(2))
         
-    def forward(self, x, training=None):
-        if training is None:
-            training=self.training 
-            
+    def forward(self, x):
         y = self.g_a(x)
         z = self.h_a(y)
         
@@ -228,12 +225,14 @@ class HPCM(basemodel):
                                         self.y_spatial_prior_adaptor_list_s1, self.y_spatial_prior_s1_s2, 
                                         self.y_spatial_prior_adaptor_list_s2, self.y_spatial_prior_s1_s2, 
                                         self.y_spatial_prior_adaptor_list_s3, self.y_spatial_prior_s3, 
-                                         self.context_net, 
+                                        self.context_net, write=False if self.training else None,
                                         )
 
         x_hat = self.g_s(y_hat)
         
-        y_likelihoods = self.entropy_conditional.likelihoods(y_res, scales_y)
+        y_likelihoods = None
+        if self.training:
+            y_likelihoods = self.entropy_conditional.likelihoods(y_res, scales_y)
         
         return {
             "x_hat": x_hat,
@@ -310,10 +309,12 @@ class HPCM(basemodel):
                 y_coded, y_hat_step, s_hat = self.process_with_mask(y_s1, scales, means, self.masksample3, i, write)
             if write:
                 y_coded_list_s1.append(y_coded)
-            scale_list_s1.append(s_hat)
+            if write is not None:
+                scale_list_s1.append(s_hat)
             y_hat = y_hat_step if y_hat is None else y_hat + y_hat_step
-            scales_hat = s_hat if scales_hat is None else scales_hat + s_hat
-            if not write:
+            if write is not None:
+                scales_hat = s_hat if scales_hat is None else scales_hat + s_hat
+            if write is False:
                 y_res = y_coded if y_res is None else y_res + y_coded
 
         if write:
@@ -321,8 +322,9 @@ class HPCM(basemodel):
             scales_hat_write_list_s1 = [self.combine_for_writing_s1(s) for s in scale_list_s1]
 
         y_hat = self.upsample12(y_hat)
-        scales_hat = self.upsample12(scales_hat)
-        if not write:
+        if write is not None:
+            scales_hat = self.upsample12(scales_hat)
+        if write is False:
             y_res = self.upsample12(y_res)
 
         context = self.chunk_upsample12(context)
@@ -334,7 +336,7 @@ class HPCM(basemodel):
         context = context_net[0](context)
         
         y_coded_list_s2 = []
-        scale_list_s2 = [scales_hat]
+        scale_list_s2 = [scales_hat] if write is not None else []
 
         for i in range(3):
             y_hat_so_far = y_hat
@@ -344,10 +346,12 @@ class HPCM(basemodel):
             y_coded, y_hat_step, s_hat = self.process_with_mask(y_s2, scales, means, self.masksample2, i + 1, write)
             if write:
                 y_coded_list_s2.append(y_coded)
-            scale_list_s2.append(s_hat)
+            if write is not None:
+                scale_list_s2.append(s_hat)
             y_hat = y_hat + y_hat_step
-            scales_hat = scales_hat + s_hat
-            if not write:
+            if write is not None:
+                scales_hat = scales_hat + s_hat
+            if write is False:
                 y_res = y_res + y_coded
 
         # TODO
@@ -356,8 +360,9 @@ class HPCM(basemodel):
             scales_hat_write_list_s2 = [self.combine_for_writing_s2(s) for s in scale_list_s2[1:]]
 
         y_hat = self.upsample23(y_hat)
-        scales_hat = self.upsample23(scales_hat)
-        if not write:
+        if write is not None:
+            scales_hat = self.upsample23(scales_hat)
+        if write is False:
             y_res = self.upsample23(y_res)
 
         context = self.chunk_upsample23(context)
@@ -369,7 +374,7 @@ class HPCM(basemodel):
         context = context_net[1](context)
 
         y_coded_list_s3 = []
-        scale_list_s3 = [scales_hat]
+        scale_list_s3 = [scales_hat] if write is not None else []
 
         for i in range(6):
             y_hat_so_far = y_hat
@@ -379,10 +384,12 @@ class HPCM(basemodel):
             y_coded, y_hat_step, s_hat = self.process_with_mask(y, scales, means, self.masksample1, i + 2, write)
             if write:
                 y_coded_list_s3.append(y_coded)
-            scale_list_s3.append(s_hat)
+            if write is not None:
+                scale_list_s3.append(s_hat)
             y_hat = y_hat + y_hat_step
-            scales_hat = scales_hat + s_hat
-            if not write:
+            if write is not None:
+                scales_hat = scales_hat + s_hat
+            if write is False:
                 y_res = y_res + y_coded
 
         # TODO

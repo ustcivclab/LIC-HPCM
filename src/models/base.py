@@ -77,8 +77,12 @@ class BB(nn.Module):
     def process_with_mask(self, y, scales, means, mask_sample, i, write=False):
         """One context step: (symbols if write else residual, y_hat, scales_hat)."""
         y_hat = mask_sample(y, i)
-        scales_hat = mask_sample(scales, i)
         means_hat = mask_sample(means, i)
+        if write is None:
+            y_round, _ = self.entropy_conditional(y_hat - means_hat)
+            return None, y_round + means_hat, None
+
+        scales_hat = mask_sample(scales, i)
         y_res = y_hat - means_hat
         if write:
             y_q = self.entropy_conditional.quantize(y_res, "symbols")
