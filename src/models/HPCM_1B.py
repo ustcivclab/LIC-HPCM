@@ -275,7 +275,7 @@ class HPCM(basemodel):
              self.context_net, streams,
         )
 
-        x_hat = self.g_s(y_hat).clamp_(0, 1)
+        x_hat = self.g_s(y_hat)
 
         return {"x_hat": x_hat}
 
