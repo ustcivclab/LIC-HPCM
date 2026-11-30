@@ -35,6 +35,8 @@ class pconv3x3(nn.Module):
     
     def forward(self, x):
         xs = torch.chunk(x, self.partial_ratio, 1)
-        return torch.cat((self.pconv(xs[0]),) + xs[1:], 1)
+        ys = tuple(xs[i] for i in range(1, self.partial_ratio))
+        zs = (self.pconv(xs[0]),) + ys
+        return torch.cat(zs, 1)
     
     
